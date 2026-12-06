@@ -44,6 +44,11 @@ main{padding:10px 14px 24px;max-width:640px;margin:0 auto}
 .mpo{display:block;width:100%;text-align:left;border:0;background:none;color:var(--fg);font:inherit;padding:10px 12px;cursor:pointer}
 .mpo.hl,.mpo:hover{background:var(--bg)}.mpo.sel{color:var(--acc);font-weight:700}
 .mpa{color:var(--mut);font-weight:400}
+.meta{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:6px;font-size:12px;color:var(--mut);min-height:18px}
+#hint{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sync{flex:none;display:flex;align-items:center;gap:5px;border:0;background:none;color:inherit;font:inherit;padding:2px 0;cursor:pointer}
+#sync::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--mut)}
+#sync.ok::before{background:var(--pos)}#sync.bad::before{background:var(--neg)}
 </style></head><body>
 <header>
 <div class="top"><h1>Overwatch <span>Win%</span> by Map</h1><div class="seg" id="seg"><button data-v="list" class="on" aria-label="List view" title="List view"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 5h14M3 10h14M3 15h14"/></svg></button><button data-v="grid" aria-label="Grid view" title="Grid view"><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor"><rect x="3" y="3" width="6" height="6" rx="1.5"/><rect x="11" y="3" width="6" height="6" rx="1.5"/><rect x="3" y="11" width="6" height="6" rx="1.5"/><rect x="11" y="11" width="6" height="6" rx="1.5"/></svg></button></div></div>
@@ -55,8 +60,7 @@ main{padding:10px 14px 24px;max-width:640px;margin:0 auto}
 <div class="mpl" id="mpl" role="listbox"></div>
 </div>
 </div>
-<div class="hint" id="hint"></div>
-<div class="hint" id="sync" style="margin-top:2px;cursor:pointer" title="Tap to refresh"></div>
+<div class="meta"><span id="hint"></span><button type="button" id="sync" title="Tap to refresh"></button></div>
 </header>
 <main id="list"></main>
 <script>
@@ -183,7 +187,7 @@ function ex(h){const s=M.map((m,i)=>[m,h.v[i]]).sort((a,b)=>b[1]-a[1]);const r=a
 function draw(){
  let a=H.filter(h=>!role||h.r===role);
  a.sort((x,y)=>map<0?y.o-x.o:y.v[map]-x.v[map]);
- $("hint").textContent=map<0?"Overall win%, highest first. Tap a hero for best/worst maps.":`Sorted by relative win% on ${M[map]} (vs. the hero’s own average).`;
+ $("hint").textContent=map<0?"Overall win%, highest first · tap for details":`Relative win% on ${M[map]}, highest first`;
  $("list").innerHTML=a.length?a.map(h=>{const d=map>=0?h.v[map]:null;
   return`<div class="card"><div class="row"><div class="av ${h.r}">${P[h.n]?`<img src="${P[h.n]}" alt="${h.n}">`:h.n[0]}</div><div class="nm"><b>${h.n}</b><small>${RN[h.r]||"New hero"}</small></div><div class="pc">${d===null?`<b>${f(h.o)}</b><small>overall</small>`:`<b class="${cl(d)}">${f(d,1)}</b><small>overall ${f(h.o)}</small>`}</div></div>${ex(h)}</div>`}).join(""):'<div class="none">No heroes match.</div>';
 }
@@ -215,10 +219,12 @@ async function fetchRows(){
  try{return rowsFromGviz(await jsonp(cb=>`https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?gid=${SHEET_GID}&tqx=responseHandler:${cb}`,12000))}catch(e){console.warn("Sheet script load failed, trying fetch:",e.message)}
  const r=await fetch(SHEET_URL+"&_="+Date.now(),{cache:"no-store"});if(!r.ok)throw new Error("HTTP "+r.status);
  return csv(await r.text())}
-function showSync(){$("sync").textContent=syncOk?`Live from Google Sheet · updated ${syncAt.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})} · tap to refresh`:`Couldn’t load the sheet (${syncErr}) · showing last loaded data · tap to retry`}
+function showSync(){const e=$("sync");
+ if(syncOk){e.className="ok";e.textContent=syncAt.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});e.title="Live from Google Sheet · tap to refresh"}
+ else{e.className="bad";e.textContent="Offline";e.title=`Couldn’t load the sheet (${syncErr}) · showing last loaded data · tap to retry`}}
 async function sync(){
  if(busy)return;busy=true;
- $("sync").textContent="Updating from sheet…";
+ $("sync").className="";$("sync").textContent="Updating…";
  try{const h=parseRows(await fetchRows());syncOk=true;syncAt=new Date();
   if(JSON.stringify(h)!==JSON.stringify(H)){H=h;draw()}}
  catch(e){syncOk=false;syncErr=e.message||String(e);console.warn("Sheet sync failed",e)}
