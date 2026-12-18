@@ -1,0 +1,14 @@
+name = "owmaps"
+main = "src/worker.js"
+compatibility_date = "2026-11-01"
+keep_vars = true
+
+# The site files. .assetsignore decides which ones are public.
+[assets]
+directory = "."
+binding = "ASSETS"
+
+# Characters added from /admin. No ID on purpose: Cloudflare creates the
+# storage on the first deploy and keeps using the same one after that.
+[[kv_namespaces]]
+binding = "OWMAPS_KV"

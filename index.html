@@ -157,6 +157,18 @@ function parseSheet(t){return parseRows(csv(t))}
 function rowsFromGviz(d){if(!d||d.status!=="ok"||!d.table)throw new Error("sheet not readable");const t=d.table;
  return[t.cols.map(c=>c.label||"")].concat(t.rows.map(r=>(r.c||[]).map(c=>c?(c.f!=null?c.f:(c.v==null?"":c.v)):"")))}
 /*END*/
+// Characters added from /admin: name, role and picture (numbers still come from the sheet)
+let C=[];
+const pic=n=>{const k=nk(n),c=C.find(x=>nk(x.n)===k);return c?c.img:P[n]};
+async function loadCustom(){
+ try{const r=await fetch("/api/heroes",{cache:"no-store"});if(!r.ok)return;C=(await r.json()).heroes||[]}catch(e){return}
+ if(!C.length)return;
+ C.forEach(c=>{const k=nk(c.n);for(const n in ROLE)if(nk(n)===k)delete ROLE[n];ROLE[c.n]=c.r;
+  const h=H.find(x=>nk(x.n)===k);
+  if(h)h.r=c.r;else if(c.v&&!syncOk)H.push({n:c.n,r:c.r,o:c.o,v:M.map((_,i)=>c.v[i]||0)})});
+ draw()}
+// Used by /admin to read the sheet through this page
+window.OWMAPS={nk,pic,heroes:()=>H,live:()=>syncOk,error:()=>syncErr,builtIn:n=>Object.keys(P).some(x=>nk(x)===nk(n)),refresh:()=>sync()};
 let role="",map=-1;
 const $=id=>document.getElementById(id);
 const f=(x,p)=>(p&&x>0?"+":"")+x.toFixed(1)+"%";
@@ -191,7 +203,7 @@ function draw(){
  a.sort((x,y)=>map<0?y.o-x.o:y.v[map]-x.v[map]);
  $("hint").textContent=map<0?"Overall win%, highest first · tap for details":`Relative win% on ${M[map]}, highest first`;
  $("list").innerHTML=a.length?a.map(h=>{const d=map>=0?h.v[map]:null;
-  return`<div class="card"><div class="row"><div class="av ${h.r}">${P[h.n]?`<img src="${P[h.n]}" alt="${h.n}">`:h.n[0]}</div><div class="nm"><b>${h.n}</b><small>${RN[h.r]||"New hero"}</small></div><div class="pc">${d===null?`<b>${f(h.o)}</b><small>overall</small>`:`<b class="${cl(d)}">${f(d,1)}</b><small>overall ${f(h.o)}</small>`}</div></div>${ex(h)}</div>`}).join(""):'<div class="none">No heroes match.</div>';
+  return`<div class="card"><div class="row"><div class="av ${h.r}">${pic(h.n)?`<img src="${pic(h.n)}" alt="${h.n}">`:h.n[0]}</div><div class="nm"><b>${h.n}</b><small>${RN[h.r]||"New hero"}</small></div><div class="pc">${d===null?`<b>${f(h.o)}</b><small>overall</small>`:`<b class="${cl(d)}">${f(d,1)}</b><small>overall ${f(h.o)}</small>`}</div></div>${ex(h)}</div>`}).join(""):'<div class="none">No heroes match.</div>';
 }
 let view="list";try{view=localStorage.getItem("v")||"list"}catch(e){}
 function setView(v){view=v;try{localStorage.setItem("v",v)}catch(e){}$("list").className=v==="grid"?"grid":"";document.querySelectorAll("#seg button").forEach(b=>b.classList.toggle("on",b.dataset.v===v))}
@@ -235,4 +247,5 @@ $("sync").onclick=sync;
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync()});
 setInterval(sync,300000);
 sync();
+loadCustom();
 </script></body></html>

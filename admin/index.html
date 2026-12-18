@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>OW Maps · Admin</title>
+<style>
+:root{--bg:#f4f5f8;--card:#fff;--fg:#14161c;--mut:#5f6673;--line:#d9dce3;--pos:#0a7f45;--neg:#c93434;--acc:#f99e1a;--T:#3b82f6;--D:#a855f7;--S:#eab308}
+@media (prefers-color-scheme:dark){:root{--bg:#0e1015;--card:#181b23;--fg:#eceef3;--mut:#9aa1b0;--line:#2d3240;--pos:#3ddc84;--neg:#ff7b7b;--S:#facc15;color-scheme:dark}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:640px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top,0px)) 14px 48px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+h1{font-size:20px;margin:0}h1 span{color:var(--acc)}h2{font-size:16px;margin:0 0 12px}
+.top nav{display:flex;gap:14px;align-items:center;font-size:14px}a{color:inherit}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+label,.lb{display:block;font-size:14px;font-weight:600;margin-bottom:6px}
+input[type=text],input[type=password]{width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg);font:inherit}
+button{font:inherit;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--fg);padding:10px 16px;border-radius:10px;cursor:pointer}
+button:disabled{opacity:.5;cursor:default}
+button.main{background:var(--acc);border-color:var(--acc);color:#1a1200}
+button.link{border:0;background:none;padding:4px 0;text-decoration:underline;font-weight:400;color:inherit}
+button.sm{padding:7px 12px;font-size:14px}button.del{color:var(--neg)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.f{margin-bottom:16px}.hint{color:var(--mut);font-size:14px;margin:6px 0 0}
+.roles{display:flex;gap:8px}.roles button{flex:1;padding:10px 4px}
+.roles [aria-pressed=true]{color:#fff;border-color:transparent}
+.roles [data-r=T][aria-pressed=true]{background:#2563eb}.roles [data-r=D][aria-pressed=true]{background:#9333ea}.roles [data-r=S][aria-pressed=true]{background:var(--S);color:#1a1200}
+.pic{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+#cv{width:176px;height:176px;border-radius:14px;background:var(--bg);border:1px solid var(--line);flex:none}
+#cv.on{cursor:grab;touch-action:none}.drag #cv{outline:3px dashed var(--acc)}
+.pic>div{flex:1;min-width:180px}input[type=range]{width:100%;accent-color:var(--acc)}
+.acts{display:flex;gap:10px;flex-wrap:wrap}
+.msg{min-height:22px;margin:10px 0 0;font-size:14px}.ok{color:var(--pos)}.bad{color:var(--neg)}
+.row{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}.row:first-child{border-top:0}
+.row img,.row .no{width:48px;height:48px;border-radius:50%;flex:none;object-fit:cover;display:grid;place-items:center;background:var(--line);font-weight:700}
+.row .t{flex:1;min-width:0}.row small{display:block;color:var(--mut);font-size:14px}
+#login{max-width:400px;padding-top:18vh}
+iframe{position:absolute;width:1px;height:1px;left:-9999px;border:0}
+</style></head><body>
+<main class="wrap" id="login">
+ <h1>OW Maps <span>Admin</span></h1>
+ <form id="lf" style="margin-top:16px"><label for="pw">Password</label>
+  <input type="password" id="pw" autocomplete="current-password" required>
+  <button class="main" style="width:100%;margin-top:12px">Log in</button>
+  <p class="msg bad" id="lm" role="alert"></p></form>
+</main>
+<main class="wrap" id="app" hidden>
+ <div class="top"><h1>OW Maps <span>Admin</span></h1><nav><a href="/" target="_blank" rel="noopener">Open page</a><button class="link" id="out">Log out</button></nav></div>
+ <section class="card" id="newbox" hidden><h2>In your sheet, not set up yet</h2><div id="newl"></div></section>
+ <form class="card" id="form">
+  <h2 id="ft">Add a character</h2>
+  <div class="f"><label for="name">Name</label><input type="text" id="name" maxlength="40" autocomplete="off" autocapitalize="words" spellcheck="false" required>
+   <p class="hint" id="nh" aria-live="polite"></p></div>
+  <div class="f"><span class="lb" id="rl">Role</span><div class="roles" id="roles" role="group" aria-labelledby="rl"><button type="button" data-r="T" aria-pressed="false">Tank</button><button type="button" data-r="D" aria-pressed="false">Damage</button><button type="button" data-r="S" aria-pressed="false">Support</button></div></div>
+  <div class="f"><span class="lb">Picture</span><div class="pic"><canvas id="cv" width="352" height="352" aria-label="Picture preview"></canvas>
+   <div><button type="button" id="choose">Choose picture</button><input type="file" id="file" accept="image/*" hidden>
+    <p class="hint" id="ph">You can also paste a screenshot or drop a file here.</p>
+    <div id="zb" hidden style="margin-top:10px"><label for="zoom">Zoom</label><input type="range" id="zoom" min="1" max="5" step="0.01" value="1"></div></div></div></div>
+  <div class="acts"><button class="main" id="save">Add character</button><button type="button" id="cancel" hidden>Cancel</button></div>
+  <p class="msg" id="msg" role="status"></p>
+ </form>
+ <section class="card"><h2>Characters you added</h2><div id="list"></div></section>
+</main>
+<script>
+const $=id=>document.getElementById(id),RN={T:"Tank",D:"Damage",S:"Support"},SK="owmaps-admin";
+let pw="",data={rev:0,heroes:[]},role="",edit=null,busy=false,ow=null;
+try{pw=sessionStorage.getItem(SK)||""}catch(e){}
+const nk=s=>String(s).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");
+async function api(path,method,body){
+ const r=await fetch(path,{method,cache:"no-store",headers:{authorization:"Bearer "+encodeURIComponent(pw),"content-type":"application/json"},body:body&&JSON.stringify(body)});
+ let j={};try{j=await r.json()}catch(e){}
+ if(!r.ok)throw new Error(j.error||"Server error "+r.status);return j}
+/* ---- log in ---- */
+async function enter(){await api("/api/auth","POST");data=await api("/api/heroes","GET");
+ try{sessionStorage.setItem(SK,pw)}catch(e){}
+ $("login").hidden=true;$("app").hidden=false;reset();list();readSheet()}
+$("lf").onsubmit=async e=>{e.preventDefault();pw=$("pw").value;$("lm").textContent="";
+ try{await enter()}catch(x){$("lm").textContent=x.message}};
+$("out").onclick=()=>{try{sessionStorage.removeItem(SK)}catch(e){}location.reload()};
+if(pw)enter().catch(()=>{try{sessionStorage.removeItem(SK)}catch(e){}});
+/* ---- the public page, hidden, reads the Google Sheet for us ---- */
+function readSheet(){const f=document.createElement("iframe");f.src="/";f.title="Sheet reader";f.tabIndex=-1;f.setAttribute("aria-hidden","true");
+ f.onload=()=>{ow=f.contentWindow.OWMAPS||null;const t=setInterval(()=>{if(!ow||ow.live()!==null)clearInterval(t);refresh()},500);refresh()};document.body.append(f)}
+const live=()=>!!ow&&ow.live()===true;
+const inSheet=n=>live()?ow.heroes().find(h=>nk(h.n)===nk(n)):null;
+const mine=n=>data.heroes.find(h=>nk(h.n)===nk(n));
+function refresh(){hint();list();
+ const miss=live()?ow.heroes().filter(h=>!mine(h.n)&&!ow.builtIn(h.n)):[];
+ $("newbox").hidden=!miss.length;$("newl").textContent="";
+ miss.forEach(h=>$("newl").append(row(h.n,h.o.toFixed(1)+"% overall","",[["Set up",()=>{reset();$("name").value=h.n;hint();$("name").focus()}]])))}
+function hint(){const n=$("name").value.trim(),e=$("nh");
+ if(!n){e.textContent="Write it the same way as in your Google Sheet.";return}
+ let t=!ow||ow.live()===null?"Checking your sheet…":!live()?"Couldn’t read your sheet right now. You can still save.":inSheet(n)?"Found in your sheet: "+inSheet(n).o.toFixed(1)+"% overall.":"Not in your sheet yet. It will show on the page once you add its row there.";
+ if(!edit&&(mine(n)||ow&&ow.builtIn(n)))t+=" This character already exists, so saving will replace its role and picture.";
+ e.textContent=t}
+$("name").oninput=hint;
+/* ---- role ---- */
+function setRole(r){role=r;document.querySelectorAll("#roles button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.r===r))}
+$("roles").onclick=e=>{const b=e.target.closest("button");if(b)setRole(b.dataset.r)};
+/* ---- picture: drag to move, slider to zoom ---- */
+const cv=$("cv"),cx=cv.getContext("2d"),S=352;let im=null,keep="",x=0,y=0,z=1;
+const scale=()=>S/Math.min(im.width,im.height)*z;
+function paint(){cx.clearRect(0,0,S,S);if(!im)return;const k=scale(),w=im.width*k,h=im.height*k;
+ x=Math.min(0,Math.max(S-w,x));y=Math.min(0,Math.max(S-h,y));cx.imageSmoothingQuality="high";cx.drawImage(im,x,y,w,h)}
+function setImg(i,saved){im=i;keep=saved||"";z=1;$("zoom").value=1;if(i){x=(S-i.width*scale())/2;y=0}
+ cv.classList.toggle("on",!!i);$("zb").hidden=!i;$("choose").textContent=i?"Change picture":"Choose picture";
+ $("ph").textContent=i?"Drag the picture to move it.":"You can also paste a screenshot or drop a file here.";paint()}
+function loadSrc(src,saved){return new Promise((ok,no)=>{const i=new Image();i.onload=()=>{setImg(i,saved);ok()};i.onerror=()=>no(new Error("That picture couldn’t be opened. Try a PNG or JPG"));i.src=src})}
+async function loadFile(f){if(!f)return;const u=URL.createObjectURL(f);try{await loadSrc(u);say("")}catch(e){say(e.message,"bad")}URL.revokeObjectURL(u)}
+$("choose").onclick=()=>$("file").click();
+$("file").onchange=e=>{loadFile(e.target.files[0]);e.target.value=""};
+addEventListener("paste",e=>{if($("app").hidden)return;const f=[...e.clipboardData.files].find(f=>f.type.startsWith("image/"));if(f){e.preventDefault();loadFile(f)}});
+addEventListener("dragover",e=>{e.preventDefault();document.body.classList.add("drag")});
+addEventListener("dragleave",e=>{if(!e.relatedTarget)document.body.classList.remove("drag")});
+addEventListener("drop",e=>{e.preventDefault();document.body.classList.remove("drag");if(!$("app").hidden)loadFile(e.dataTransfer.files[0])});
+$("zoom").oninput=e=>{const a=scale(),c=S/2;z=+e.target.value;const q=scale()/a;x=c-(c-x)*q;y=c-(c-y)*q;keep="";paint()};
+let d=null;
+cv.onpointerdown=e=>{if(im){d=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)}};
+cv.onpointermove=e=>{if(!d)return;const q=S/cv.clientWidth;x+=(e.clientX-d[0])*q;y+=(e.clientY-d[1])*q;d=[e.clientX,e.clientY];keep="";paint()};
+cv.onpointerup=cv.onpointercancel=()=>{d=null};
+function output(){if(keep)return keep;const o=document.createElement("canvas");o.width=o.height=160;const c=o.getContext("2d");
+ c.fillStyle="#c9daf5";c.fillRect(0,0,160,160);c.imageSmoothingQuality="high";c.drawImage(cv,0,0,160,160);return o.toDataURL("image/jpeg",.85)}
+/* ---- save, edit, delete ---- */
+function say(t,c){$("msg").textContent=t;$("msg").className="msg "+(c||"")}
+function reset(){edit=null;$("name").value="";setRole("");setImg(null);$("ft").textContent="Add a character";$("save").textContent="Add character";$("cancel").hidden=true;say("");hint()}
+$("cancel").onclick=reset;
+async function put(heroes){if(busy)return false;busy=true;$("save").disabled=true;say("Saving…");
+ try{data=await api("/api/heroes","PUT",{rev:data.rev,heroes});return true}
+ catch(e){say("Not saved: "+e.message,"bad");return false}
+ finally{busy=false;$("save").disabled=false}}
+$("form").onsubmit=async e=>{e.preventDefault();const n=$("name").value.trim();
+ if(!nk(n))return say("Write a name.","bad");if(/[<>"&]/.test(n))return say("The name can’t contain < > \" or &.","bad");
+ if(!role)return say("Choose a role.","bad");if(!im)return say("Choose a picture.","bad");
+ const old=edit||mine(n),s=inSheet(n),h={n,r:role,img:output()};
+ // Keep a copy of the numbers so the character also shows when the sheet is offline
+ if(s){h.o=s.o;h.v=s.v}else if(old&&old.v&&nk(old.n)===nk(n)){h.o=old.o;h.v=old.v}
+ const was=!!edit,rest=data.heroes.filter(c=>c!==old&&nk(c.n)!==nk(n));
+ if(await put([...rest,h])){reset();refresh();say(n+(was?" updated.":" added.")+" It can take up to a minute to show on the page.","ok")}};
+function row(n,sub,img,btns){const r=document.createElement("div");r.className="row";
+ const p=document.createElement(img?"img":"div");if(img){p.src=img;p.alt=""}else{p.className="no";p.textContent=n[0]}
+ const t=document.createElement("div");t.className="t";const b=document.createElement("b");b.textContent=n;const s=document.createElement("small");s.textContent=sub;t.append(b,s);r.append(p,t);
+ btns.forEach(([x,fn,c])=>{const k=document.createElement("button");k.type="button";k.className="sm "+(c||"");k.textContent=x;k.setAttribute("aria-label",x+" "+n);k.onclick=fn;r.append(k)});return r}
+let lastList="";
+function list(){const key=JSON.stringify([data.rev,data.heroes.map(h=>[h.n,live(),!!inSheet(h.n)])]);if(key===lastList)return;lastList=key;
+ const l=$("list");l.textContent="";
+ if(!data.heroes.length){l.innerHTML='<p class="hint" style="margin:0">None yet. The ones already on the page don’t appear here.</p>';return}
+ [...data.heroes].sort((a,b)=>a.n.localeCompare(b.n)).forEach(h=>l.append(row(h.n,RN[h.r]+(live()&&!inSheet(h.n)?" · not in your sheet yet":""),h.img,[
+  ["Edit",async()=>{reset();edit=h;$("name").value=h.n;setRole(h.r);$("ft").textContent="Edit "+h.n;$("save").textContent="Save changes";$("cancel").hidden=false;hint();$("form").scrollIntoView({behavior:"smooth"});await loadSrc(h.img,h.img)}],
+  ["Delete",async()=>{if(!confirm("Delete "+h.n+"? Its role and picture will be removed."))return;if(await put(data.heroes.filter(c=>c!==h))){reset();refresh();say(h.n+" deleted.","ok")}},"del"]])))}
+</script></body></html>
